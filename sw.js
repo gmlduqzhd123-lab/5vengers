@@ -1,41 +1,53 @@
-// 인터넷이 있으면 항상 새 파일을 쓰고, 없을 때만 저장해 둔 파일을 쓴다.
-// 그림은 미리 받지 않고 한 번 본 장면만 저장한다.
-// 같은 주소의 다른 앱과 캐시 저장소를 함께 쓰므로 이 앱의 캐시만 지운다.
-const CACHE = 'ovengers-v1';
-const CACHE_PREFIX = 'ovengers-v';
-const CORE = [
-  './', './manifest.webmanifest', './ys-install.js', './ys-qr.js', './ys-kit.css', './qr.svg', './icons/icon-192.png',
-  './assets/index-D85CP6rA.js', './assets/index-D5yb3YV3.css', './assets/arcade-DgOkmNAC.js', './assets/awards-DEfmbSfK.js', './assets/exporter-BQwqODnQ.js',
-  './assets/black-han-sans-korean-400-normal-BRSjNtUw.woff2', './assets/black-han-sans-latin-400-normal-D0-AjncF.woff2',
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE.map((url) => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response.status === 200) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+// Cached artwork is content-addressed. Each app on this host owns its own caches.
+const PREFIX='ovengers-v'
+const CACHE=PREFIX+'2-4b998911dd'
+const IMAGES='ovengers-art-v2'
+const CORE=["./","./manifest.webmanifest","./ys-install.js","./ys-qr.js","./ys-kit.css","./qr.svg","./icons/icon-192.png","./assets/arcade-BavsDNT0.js","./assets/awards-DR9sqs8d.js","./assets/black-han-sans-korean-400-normal-BRSjNtUw.woff2","./assets/black-han-sans-latin-400-normal-D0-AjncF.woff2","./assets/exporter-Corn-g-4.js","./assets/index-CgREVNsX.css","./assets/index-CxrlmUwk.js"]
+self.addEventListener('install',e=>{
+ e.waitUntil((async()=>{
+  const cache=await caches.open(CACHE)
+  await cache.addAll(CORE.map(url=>new Request(url,{cache:'reload'})))
+  await self.skipWaiting()
+ })())
+})
+self.addEventListener('activate',e=>{
+ e.waitUntil((async()=>{
+  const artwork=await caches.open(IMAGES)
+  for(const key of await caches.keys()){
+   if(key!==CACHE&&key.startsWith(PREFIX)){
+    const old=await caches.open(key)
+    if(key===PREFIX+'1'){
+      for(const req of await old.keys()){
+        if(req.url.startsWith(self.registration.scope+'art/')){
+          const response=await old.match(req)
+          if(response)await artwork.put(req,response).catch(()=>{})
         }
-        return response;
-      })
-      .catch(async () => {
-        const cache = await caches.open(CACHE);
-        return (await cache.match(request)) ?? (request.mode === 'navigate' ? await cache.match('./') : undefined) ?? Response.error();
-      }),
-  );
-});
+      }
+    }
+    await caches.delete(key)
+   }
+  }
+  await self.clients.claim()
+ })())
+})
+self.addEventListener('fetch',e=>{
+ const req=e.request
+ if(req.method!=='GET'||!req.url.startsWith(self.registration.scope))return
+ const art=req.url.startsWith(self.registration.scope+'art/')
+ const cached=caches.open(art?IMAGES:CACHE)
+ const result=(async()=>{
+  const cache=await cached
+  const local=await cache.match(req)
+  if(art&&local)return {response:local}
+  try{
+    const response=await fetch(req)
+    if(response.ok)return {response,write:cache.put(req,response.clone()).catch(()=>{})}
+    if(local)return {response:local}
+    return {response}
+  }catch{
+    return {response:local||(req.mode==='navigate'&&await cache.match('./'))||Response.error()}
+  }
+ })()
+ e.respondWith(result.then(o=>o.response))
+ e.waitUntil(result.then(o=>o.write))
+})
