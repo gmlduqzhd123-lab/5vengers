@@ -1,0 +1,19 @@
+name: 자동 배포
+# 사이트는 gh-pages 브랜치를 보여 준다. main이 바뀌면 같은 내용을 gh-pages로 옮긴다.
+# 강제로 덮어쓰지 않으므로 gh-pages에만 있는 변경이 있으면 멈춘다.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git push origin HEAD:gh-pages
