@@ -1,8 +1,8 @@
 // Cached artwork is content-addressed. Each app on this host owns its own caches.
 const PREFIX='ovengers-v'
-const CACHE=PREFIX+'2-4b998911dd'
+const CACHE=PREFIX+'2-397c1dfc9e'
 const IMAGES='ovengers-art-v2'
-const CORE=["./","./manifest.webmanifest","./ys-install.js","./ys-qr.js","./ys-kit.css","./qr.svg","./icons/icon-192.png","./assets/arcade-BavsDNT0.js","./assets/awards-DR9sqs8d.js","./assets/black-han-sans-korean-400-normal-BRSjNtUw.woff2","./assets/black-han-sans-latin-400-normal-D0-AjncF.woff2","./assets/exporter-Corn-g-4.js","./assets/index-CgREVNsX.css","./assets/index-CxrlmUwk.js"]
+const CORE=["./","./manifest.webmanifest","./ys-install.js","./ys-qr.js","./ys-kit.css","./qr.svg","./icons/icon-192.png","./assets/arcade-KgEhATcX.js","./assets/awards-kkka6Gzm.js","./assets/black-han-sans-korean-400-normal-BRSjNtUw.woff2","./assets/black-han-sans-latin-400-normal-D0-AjncF.woff2","./assets/exporter-cUCAeHlQ.js","./assets/index-CgREVNsX.css","./assets/index-DEnrGrY9.js"]
 self.addEventListener('install',e=>{
  e.waitUntil((async()=>{
   const cache=await caches.open(CACHE)
